@@ -1,7 +1,11 @@
 """Check an answer against the sentences in a support policy."""
 
+import argparse
+import json
 import re
+import sys
 from decimal import Decimal
+from pathlib import Path
 from typing import TypedDict
 
 LOW = 0.40
@@ -127,7 +131,7 @@ def _analyze(sentence: str) -> tuple[set[str], set[Quantity], bool]:
 
 def _show_quantity(unit: str, value: str) -> str:
     if unit == "dollar":
-        return f"{'$'}{value}"
+        return f"${value}"
     if unit == "percent":
         return f"{value}%"
     if unit in ("", "time"):
@@ -205,3 +209,38 @@ def check_answer(reference: str, answer: str) -> CheckResult:
         "claims": claims,
         "off_topic": bool(claims) and all(claim["score"] < OFF_TOPIC for claim in claims),
     }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reference", type=Path, help="UTF-8 policy text file")
+    parser.add_argument("answer", type=Path, help="UTF-8 answer text file")
+    parser.add_argument("--json", action="store_true", help="emit the result as JSON")
+    args = parser.parse_args()
+
+    try:
+        reference = args.reference.read_text(encoding="utf-8")
+        answer = args.answer.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        print(f"checker: {error}", file=sys.stderr)
+        return 1
+
+    result = check_answer(reference, answer)
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+
+    for claim in result["claims"]:
+        print(f"[{claim['verdict']} {claim['score']:.3f}] {claim['claim']} "
+              f"({claim['reason']})", end="")
+        if claim["evidence"] is not None:
+            print(f" | Evidence: {claim['evidence']}", end="")
+        print()
+    if not result["claims"]:
+        print("No claims.")
+    print(f"Off topic: {'yes' if result['off_topic'] else 'no'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

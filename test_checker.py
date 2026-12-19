@@ -1,4 +1,7 @@
 import json
+import subprocess
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -66,6 +69,34 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual((claim["verdict"], claim["score"], claim["evidence"]),
                          ("unsupported", 0.0, None))
         self.assertTrue(result["off_topic"])
+
+    def test_cli_json(self):
+        case = json.loads((EXAMPLES / "in_between.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            answer = Path(directory) / "answer.txt"
+            answer.write_text(case["answer"], encoding="utf-8")
+            completed = subprocess.run(
+                [sys.executable, "-m", "checker", str(EXAMPLES / "policy.txt"), str(answer), "--json"],
+                cwd=EXAMPLES.parent, capture_output=True, text=True, check=True,
+            )
+        result = json.loads(completed.stdout)
+        self.assertEqual(result, check_answer(POLICY, case["answer"]))
+        self.assertFalse(result["off_topic"])
+        self.assertEqual(len(result["claims"]), len(case["expected_verdicts"]))
+        for claim, verdict in zip(result["claims"], case["expected_verdicts"]):
+            self.assertEqual(set(claim), {"claim", "verdict", "evidence", "score", "reason"})
+            self.assertEqual(claim["verdict"], verdict)
+
+    def test_cli_file_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            missing = str(Path(directory) / "missing.txt")
+            completed = subprocess.run(
+                [sys.executable, "-m", "checker", str(EXAMPLES / "policy.txt"), missing, "--json"],
+                cwd=EXAMPLES.parent, capture_output=True, text=True, check=False,
+            )
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertEqual(completed.stdout, "")
+        self.assertIn("missing.txt", completed.stderr)
 
     @unittest.expectedFailure
     def test_money_back_paraphrase(self):
