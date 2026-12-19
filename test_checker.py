@@ -112,5 +112,22 @@ class CheckerTests(unittest.TestCase):
         self.assertEqual(result["claims"][0]["verdict"], "supported")
 
 
+    @unittest.expectedFailure
+    def test_returns_after_the_deadline(self):
+        """Dropping direction words makes after 30 days look like within 30 days."""
+        result = check_answer(POLICY, "Returns are accepted after 30 days of delivery.")
+        [claim] = result["claims"]
+        self.assertEqual(claim["verdict"], "contradicted")
+
+    @unittest.expectedFailure
+    def test_negation_targets_different_terms(self):
+        """Sentence-wide negation matches no packaging to no charge."""
+        result = check_answer(
+            POLICY, "Orders of $50 qualify for standard delivery with no packaging."
+        )
+        [claim] = result["claims"]
+        self.assertEqual(claim["verdict"], "partial")
+
+
 if __name__ == "__main__":
     unittest.main()

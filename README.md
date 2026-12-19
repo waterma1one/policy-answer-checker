@@ -47,7 +47,9 @@ A nonempty answer is marked off topic when every claim scores below 0.20.
 | `in_between` | Return pickup is free. | 0.333 | unsupported |
 | `in_between` | Refunds go to the original payment method within 48 hours. | 0.833 | partial |
 | `off_topic` | Saturn has icy rings. | 0.000 | unsupported |
-| `supported` | After delivery, you can return items within thirty days. | 1.000 | supported |
+| `supported` | You pay shipping on standard returns. | 1.000 | supported |
+| `supported` | For damaged items, we cover shipping for returns. | 1.000 | supported |
+| `supported` | We refund to your original payment method. | 1.000 | supported |
 | `unsupported` | Return pickup is free. | 0.333 | unsupported |
 | `unsupported` | We offer a loyalty discount. | 0.000 | unsupported |
 
@@ -59,7 +61,24 @@ Only the astronomy case is off topic. The test suite checks that every fixture s
 - One evidence sentence can miss a compound claim that the policy supports across two sentences. [Expected-failure test](test_checker.py#L107)
 - Word overlap ignores word order, and the negation check tracks presence across the whole sentence. Both can miss differences in who does something or which clause a restriction applies to.
 
-I’d add a small, reviewed list of support phrases and normalize “money back” to “refund” first. I’d use the existing expected-failure test to verify that change.
+I ran six new answers against the example policy during self-review. Only the two rows with test links below were added as expected failures.
+
+| Probe | Score | Verdict | Review |
+| --- | ---: | --- | --- |
+| Returns are accepted after 30 days of delivery. | 1.000 | supported | Wrong. The policy says within 30 days, and the checker drops both direction words. [Expected-failure test](test_checker.py#L116) |
+| We accept returns within 30 business days. | 0.750 | partial | Right. The policy says 30 days and leaves the business-day qualification unstated. |
+| Gift cards are refundable unless used. | 0.600 | contradicted | Right. The policy rules out gift-card refunds. The checker spots negation in the policy through “non-refundable” and gives “unless” no special treatment. |
+| Refunds usually go to the original payment method. | 0.833 | supported | Right as a weaker version of the policy. Any implied exceptions are unspecified. |
+| Damaged items are not covered. | 1.000 | contradicted | Too broad. The evidence covers return shipping for damaged items. The claim could also be about warranty or replacement coverage. |
+| Orders of $50 qualify for standard delivery with no packaging. | 0.833 | supported | Wrong. “No charge” is about delivery cost. The policy leaves the packaging claim unsupported, so the combined claim should be partial. [Expected-failure test](test_checker.py#L123) |
+
+## One thing I'd change
+
+TODO: Aditya writes this.
+
+## Scope and time
+
+I spent roughly 10 minutes from scaffolding through self-review. I stopped after the core checker, CLI, examples, and tests were complete. I included the contradiction and off-topic examples and documented the limitations. I skipped the optional required-facts check.
 
 ## How I used Codex
 

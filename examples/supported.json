@@ -1,5 +1,9 @@
 {
-  "answer": "After delivery, you can return items within thirty days.",
-  "expected_verdicts": ["supported"],
+  "answer": "You pay shipping on standard returns. For damaged items, we cover shipping for returns. We refund to your original payment method.",
+  "expected_verdicts": [
+    "supported",
+    "supported",
+    "supported"
+  ],
   "off_topic": false
 }
