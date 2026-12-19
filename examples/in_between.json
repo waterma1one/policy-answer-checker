@@ -1,0 +1,5 @@
+{
+  "answer": "After delivery, you can return items within thirty days. Refunds go to the original payment method and include an emailed receipt. Return pickup is free. Refunds go to the original payment method within 48 hours.",
+  "expected_verdicts": ["supported", "partial", "unsupported", "partial"],
+  "off_topic": false
+}

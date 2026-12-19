@@ -1,0 +1,5 @@
+{
+  "answer": "Saturn has icy rings.",
+  "expected_verdicts": ["unsupported"],
+  "off_topic": true
+}

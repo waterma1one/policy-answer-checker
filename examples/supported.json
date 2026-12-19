@@ -1,0 +1,5 @@
+{
+  "answer": "After delivery, you can return items within thirty days.",
+  "expected_verdicts": ["supported"],
+  "off_topic": false
+}

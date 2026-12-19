@@ -1,0 +1,5 @@
+{
+  "answer": "Return pickup is free. We offer a loyalty discount.",
+  "expected_verdicts": ["unsupported", "unsupported"],
+  "off_topic": false
+}

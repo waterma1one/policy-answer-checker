@@ -1,0 +1,5 @@
+{
+  "answer": "We accept returns on items within 60 days of delivery. Gift cards are refundable.",
+  "expected_verdicts": ["contradicted", "contradicted"],
+  "off_topic": false
+}

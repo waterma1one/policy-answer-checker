@@ -1,0 +1,85 @@
+import json
+import unittest
+from pathlib import Path
+
+from checker import HIGH, LOW, OFF_TOPIC, check_answer
+
+EXAMPLES = Path(__file__).with_name("examples")
+POLICY = (EXAMPLES / "policy.txt").read_text(encoding="utf-8")
+
+
+class CheckerTests(unittest.TestCase):
+    def test_each_example(self):
+        paths = sorted(EXAMPLES.glob("*.json"))
+        self.assertTrue(paths)
+        for path in paths:
+            with self.subTest(case=path.stem):
+                case = json.loads(path.read_text(encoding="utf-8"))
+                result = check_answer(POLICY, case["answer"])
+                self.assertEqual(
+                    [claim["verdict"] for claim in result["claims"]],
+                    case["expected_verdicts"],
+                )
+                self.assertEqual(result["off_topic"], case["off_topic"])
+                for claim in result["claims"]:
+                    for threshold in (OFF_TOPIC, LOW, HIGH):
+                        self.assertGreater(
+                            abs(claim["score"] - threshold), 0.05,
+                            msg=f"{claim['claim']} scored {claim['score']} near {threshold}",
+                        )
+
+    def test_numbers_negation_and_stemming(self):
+        cases = (
+            ("Orders of $50 qualify for standard delivery.",
+             "Orders of 50 dollars qualify for standard delivery.",
+             "supported", "strong word overlap and compatible numbers and negation"),
+            ("Orders of $50 qualify for standard delivery.",
+             "Orders of $60 qualify for standard delivery.",
+             "contradicted", "answer says $60, reference says $50"),
+            ("The refund is 20.5 percent.",
+             "The refund is 20.50%.",
+             "supported", "strong word overlap and compatible numbers and negation"),
+            ("Customers cannot request a refund.",
+             "Customers can request a refund.",
+             "contradicted", "negation appears only in the reference"),
+            ("We accept returns within 29 days.",
+             "We accept returns within twenty-nine days.",
+             "supported", "strong word overlap and compatible numbers and negation"),
+            ("Refunds go to the original payment method.",
+             "Refunds go to the original payment method within 5 business days.",
+             "partial", "reference doesn't mention 5 business days"),
+            ("We shipped the replacement.",
+             "We are shipping the replacement.",
+             "supported", "strong word overlap and compatible numbers and negation"),
+        )
+        for reference, answer, verdict, reason in cases:
+            with self.subTest(answer=answer):
+                [claim] = check_answer(reference, answer)["claims"]
+                self.assertEqual(claim["verdict"], verdict)
+                self.assertEqual(claim["reason"], reason)
+                self.assertEqual(claim["evidence"], reference)
+
+    def test_empty_answer_and_missing_reference(self):
+        self.assertEqual(check_answer(POLICY, "\n \n"), {"claims": [], "off_topic": False})
+        result = check_answer("", "Refunds are available.")
+        [claim] = result["claims"]
+        self.assertEqual((claim["verdict"], claim["score"], claim["evidence"]),
+                         ("unsupported", 0.0, None))
+        self.assertTrue(result["off_topic"])
+
+    @unittest.expectedFailure
+    def test_money_back_paraphrase(self):
+        result = check_answer(POLICY, "You get your money back through the original payment method.")
+        self.assertEqual(result["claims"][0]["verdict"], "supported")
+
+    @unittest.expectedFailure
+    def test_claim_needing_two_reference_sentences(self):
+        result = check_answer(
+            POLICY,
+            "Refunds go to the original payment method and we cover return shipping for damaged items.",
+        )
+        self.assertEqual(result["claims"][0]["verdict"], "supported")
+
+
+if __name__ == "__main__":
+    unittest.main()
