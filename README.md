@@ -80,9 +80,10 @@ The fix I'd make first is splitting claims into clauses and keeping direction an
 
 ## Scope and time
 
-I spent roughly 10 minutes from scaffolding through self-review. I stopped after the core checker, CLI, examples, and tests were complete. I included the contradiction and off-topic examples and documented the limitations. I skipped the optional required-facts check.
+About 30 minutes in total. Most of it went into reviewing and pushing back on Codex's plans and probing the finished checker; the build itself took about 10 minutes of commits. I finished the core checker, CLI, examples, and tests, plus the contradiction and off-topic cases and a limitations note backed by expected-failure tests. I skipped the optional required-facts check.
 
 ## How I used Codex
 
 - I pushed back on exact matching and binary verdicts. I asked for token overlap, stemming, separate number and negation checks, four verdicts, and scored evidence with reasons. I also asked for a realistic policy, more fixtures, and tests that demonstrate two known misses.
 - I then distinguished policy silence from contradiction and made off-topic detection depend on overlap. I expanded the stopwords, specified how to stem doubled consonants, and required fixture scores to stay clear of thresholds so the tests could catch brittle examples.
+- After the build, I had it probe the checker with six answers it hadn't seen. Two exposed real bugs: "after 30 days" passing as "within 30 days" because direction words are stopwords, and sentence-wide negation matching "no packaging" to "no charge". Both are now expected-failure tests, and they shaped what I'd change first.
