@@ -74,7 +74,9 @@ I ran six new answers against the example policy during self-review. Only the tw
 
 ## One thing I'd change
 
-TODO: Aditya writes this.
+I'd stop treating the claim as a bag of words. Right now "Returns are accepted after 30 days" scores 1.0 against "within 30 days", because direction words like "after" and "within" are dropped as stopwords. Negation has the same problem: it's checked across the whole sentence, so "no packaging" can match "no charge". Both are cases where the checker agrees with a confident wrong answer, which is the thing it exists to catch.
+
+The fix I'd make first is splitting claims into clauses and keeping direction and scope words (within, after, before, unless, only) as tokens that must match, with negation checked against the words it actually modifies. I'd keep it deterministic so every verdict still comes with a reason. Synonyms like "money back" are the next gap, and I'd handle those with a small reviewed phrase list rather than embeddings.
 
 ## Scope and time
 
